@@ -79,7 +79,7 @@ source("cv_helpers.R")
 \begin{tabularx}{\textwidth}{@{}>{\raggedright}X >{\raggedleft}X@{}}
 \texttt{ssheth3}@ncsu.edu & Department of Plant and Microbial Biology \tabularnewline
 Phone: (919) 515-4168 & North Carolina State University \tabularnewline
-\url{http://www.seemasheth.weebly.com} & Raleigh, NC 27695 \tabularnewline
+\url{https://shethevoecolab.github.io/} & Raleigh, NC 27695 \tabularnewline
 \end{tabularx}
 \end{center}
 
