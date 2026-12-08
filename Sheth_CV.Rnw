@@ -22,6 +22,8 @@
 \usepackage{lastpage}
 \pagestyle{fancy}
 \usepackage[small,compact]{titlesec}
+\usepackage{etoolbox}\usepackage{needspace}
+\pretocmd{\section}{\Needspace{6\baselineskip}}{}{} % keep each main heading together with the lines after it
 \titleformat{\section}{\color{cvaccent}\Large\bfseries}{}{0em}{}[{\color{cvaccent!60}\titlerule}]
 \titlespacing*{\section}{0pt}{1.6ex}{1.0ex}
 \titleformat{\subsection}{\color{cvaccent}\bfseries}{}{0em}{}

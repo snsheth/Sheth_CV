@@ -40,10 +40,13 @@ tryCatch({
     message("TinyTeX not found -- installing (first time only, can take a few minutes)...")
     tinytex::install_tinytex()
   }
+  ## (fontenc, inputenc, array and tabularx are part of core LaTeX, not
+  ## separate packages, so they are deliberately not listed -- asking tlmgr
+  ## for them produces "package not present in repository" errors.)
   required_latex_packages <- c(
-    "fontenc", "xcharter", "fontaxes", "microtype", "needspace", "inputenc",
-    "geometry", "array", "fancyhdr", "lastpage", "titlesec", "caption",
-    "hanging", "babel", "hyphen-english", "hyperref", "xcolor", "tabularx",
+    "xcharter", "fontaxes", "microtype", "needspace",
+    "geometry", "fancyhdr", "lastpage", "titlesec", "caption",
+    "hanging", "babel", "hyphen-english", "hyperref", "xcolor",
     "xltabular", "ltxcmds", "etoolbox", "kvoptions", "pdftexcmds"
   )
   already_installed <- tinytex::check_installed(required_latex_packages)
@@ -62,6 +65,27 @@ library(dplyr)
 library(readr)
 library(glue)
 library(stringr)
+
+## ---- Encoding-safe CSV reader ------------------------------------------------
+## Excel's plain "CSV" save option (especially on a Mac) writes accented
+## letters in an old encoding instead of UTF-8, which crashes knitr with
+## "input string is invalid". This wrapper replaces readr::read_csv for the
+## whole document: it reads a file as UTF-8 when it is valid UTF-8, and
+## otherwise converts it (Mac Roman on a Mac, Windows-1252 elsewhere) and
+## prints a warning naming the file, so the CV still builds. To clear the
+## warning, re-save that CSV as "CSV UTF-8" (or edit it in RStudio).
+read_csv <- function(file, ...) {
+  txt <- rawToChar(readr::read_file_raw(file))
+  if (!validUTF8(txt)) {
+    from <- if (Sys.info()[["sysname"]] == "Darwin") "macintosh" else "CP1252"
+    warning(basename(file), " is not saved as UTF-8; converting from ", from,
+            ". Re-save it as CSV UTF-8 to remove this warning.", call. = FALSE)
+    txt <- iconv(txt, from = from, to = "UTF-8")
+  }
+  Encoding(txt) <- "UTF-8"
+  txt <- sub("^\uFEFF", "", txt)
+  readr::read_csv(I(txt), ...)
+}
 
 ## ---- Simple numbered list (Publications) ----------------------------------
 ## data/publications.csv has columns: number, authors, year, title, journal,
@@ -174,16 +198,17 @@ format_contributed_presentations <- function(csv_path = "data/contributed_presen
   )
 }
 ## data/manuscripts_in_review.csv has one column: citation
-## Note: each citation in the CSV already ends with its own line-break
-## command (it was copied verbatim from the original document), so entries
-## are joined with a blank line only -- no extra separator is added.
+## Each citation is plain LaTeX text. A trailing \\tabularnewline (left over
+## from the old table-based layout) is stripped automatically, so it does not
+## matter whether an entry has one -- spacing is controlled here, not per entry.
 format_hangpara_list <- function(csv_path) {
   entries <- read_csv(csv_path, show_col_types = FALSE)
+  citation <- str_remove(entries$citation, "\\s*\\\\tabularnewline\\s*$")
   glue(
     "\\begin{{hangparas}}{{.5in}}{{1}}\n\n",
-    "{paste(entries$citation, collapse = '\n\n')}\n\n",
+    "{paste(citation, collapse = '\n\n')}\n\n",
     "\\end{{hangparas}}\n",
-    "\\vspace{{-0.75ex}} % hangparas adds its own closing padding; cancel it for consistent heading spacing\n"
+    "\\vspace{{1.6ex}} % space before the next section heading (tuned to match other sections)\n"
   )
 }
 
